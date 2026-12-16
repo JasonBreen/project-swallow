@@ -36,7 +36,7 @@ The game is in development. There is currently no C engine, native renderer, pla
 
 | Area | Working now | Destination |
 |---|---|---|
-| Source discs | Four fingerprinted AC3 references plus two inventoried supplementary discs; complete archives stored locally with Git LFS | Reproducible inputs for the complete Japanese campaign |
+| Source discs | Four fingerprinted AC3 references plus two inventoried supplementary discs; [hashes and inventory](discs/README.md) in Git, original archives held separately | Reproducible inputs for the complete Japanese campaign |
 | Disc access | ISO directory inspection, raw-image hashes, bounded Form 1 reads, logical-file comparison | Reliable access to game resources |
 | `ACE.BPH` | Typed index parser, explicit payload sizes, range checks, metadata reports; validated against all four references | Resource loading for the C runtime |
 | `ACE.BPB` / Ulz | Nested offset-table containers walked; Namco Ulz (v0/v2) decoded in memory with exact stream accounting; other leaf formats still uninterpreted | Decoded resources for the C runtime |
@@ -50,17 +50,18 @@ The game is in development. There is currently no C engine, native renderer, pla
 
 You need Python **3.11 or newer**. On the owner's Windows machine, **everything stays on `G:`**: the checkout, extracted discs, temporary files, and reports. Do not use the `C:` drive for this project.
 
-The four AC3 reference archives use Git LFS, about **1.67 GB compressed**. Two additional owner-supplied discs are recorded in the [supplementary inventory](docs/supplementary-discs.md), with their own LFS archives and storage sizes. The PS1 supplement includes a reproducible audio-layout correction checked against all 63 reference tracks. For a source-only checkout:
+This public repository contains the source, synthetic tests and reviewed metadata. A normal clone works without reference archives, private credentials or Git LFS. Choose an unused checkout directory.
 
 ```powershell
 Set-Location G:\
-$env:GIT_LFS_SKIP_SMUDGE = "1"
 git clone https://github.com/JasonBreen/project-swallow.git Project-Swallow
-Remove-Item Env:\GIT_LFS_SKIP_SMUDGE
 Set-Location G:\Project-Swallow
+$env:PYTHONPATH = "src"
+python scripts/check_public_files.py
+python -m unittest discover -s tests -v
 ```
 
-To retrieve the archives, run `git lfs install` and then `git lfs pull`. See the [reference-disc inventory](discs/README.md) for hashes and extraction commands. The tools read extracted raw MODE2/2352 BIN images and never modify them.
+For disc analysis, provide your own local inputs outside the checkout. Compare the hashes in the [reference inventory](discs/README.md) before using them. The tools read extracted raw MODE2/2352 BIN images without modifying them.
 
 From the checkout, inspect a Japanese disc, decode its BPH index, and walk one BPB entry:
 

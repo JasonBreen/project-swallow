@@ -36,15 +36,14 @@ AC3 `manifest.json`.
   The volumes preserve one complete ISO; they are not independently usable
   disc images. Decompression was streamed and the restored byte count, MD5,
   SHA1, and SHA256 were compared with the supplied ISO.
-- Both additions use Git LFS. Raw extracts and scratch scripts stay on `G:`
+- Archives reside in a separate private collection. Raw extracts and scratch scripts stay on `G:`
   outside Git. The supplied images were not modified, mounted, or booted.
   The separate derived PS1 reference described below has a verified audio-layout
   correction; it does not replace the original archive.
 
-The new stored data totals **3,523,624,085 bytes**: 429,739,506 bytes for the
-original PS1 archive and 3,093,884,579 bytes across three PS2 volumes. Together
-with the four existing AC3 archives, a complete checkout contains
-**5,191,614,553 bytes** of compressed reference data.
+These supplementary inputs occupy **3,523,624,085 bytes** in the separate
+collection. The original PS1 archive occupies 429,739,506 bytes and the
+three PS2 volumes occupy 3,093,884,579 bytes.
 
 Whole-image SHA256:
 
@@ -135,23 +134,25 @@ filenames are observations; their archive contents and gameplay behavior
 have not been decoded. The existing `swallow-disc` reader remains a raw PS1
 MODE2/2352 reader. This intake does not implement PS2 support in that tool.
 
-## Restore the stored inputs
+## Verify local inputs
 
-After pulling the LFS files, extract the PS1 archive into a new local folder:
+Use your own verified inputs outside the public checkout. Set the archive
+root to the local folder containing the supplementary packages. Use empty
+output directories.
 
 ```powershell
+$archiveRoot = 'G:\ProjectSwallow-data\inputs'
 New-Item -ItemType Directory 'G:\ProjectSwallow-data\restored-acecombat'
-tar -xjf 'discs/supplementary/ps1/ps1 games.tar.bz2' -C 'G:\ProjectSwallow-data\restored-acecombat'
+tar -xjf (Join-Path $archiveRoot 'supplementary/ps1/ps1 games.tar.bz2') -C 'G:\ProjectSwallow-data\restored-acecombat'
 ```
 
 For the PS2 ISO, keep **all** numbered 7z volumes together and open `.001`:
 
 ```powershell
-& 'C:\Program Files\7-Zip\7z.exe' x 'discs\supplementary\ps2\Ace Combat Zero.7z.001' '-oG:\ProjectSwallow-data\restored-ace-combat-zero'
+& 'C:\Program Files\7-Zip\7z.exe' x (Join-Path $archiveRoot 'supplementary\ps2\Ace Combat Zero.7z.001') '-oG:\ProjectSwallow-data\restored-ace-combat-zero'
 Get-FileHash -Algorithm SHA256 -LiteralPath 'G:\ProjectSwallow-data\restored-ace-combat-zero\Ace Combat Zero.iso'
 ```
 
 Compare the result with the SHA256 above and the manifest. `7z l` can inspect
-the restored ISO directory without mounting or executing it. `git lfs fsck`
-checks local stored LFS object integrity. None of these checks proves an
-emulator boot, audio timing, or playable reconstruction.
+the restored ISO directory without mounting or executing it. These checks leave
+emulator boot, audio timing and gameplay unverified.
