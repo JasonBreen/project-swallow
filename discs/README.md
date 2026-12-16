@@ -1,12 +1,17 @@
 # Reference discs
 
-The owner requested that the full supplied disc archives be included in this
-private GitHub repository using suitable large-file storage on 2026-10-12.
-Git LFS stores the complete archives; Git commits contain their small pointer
-files. This supersedes the earlier starter's recommendation to keep all source
-discs outside Git.
+The public source tree contains this guide and two manifests. All archive
+paths in the manifests identify inputs in a separate private collection.
+Cloning the source or running its tests requires no archive access.
 
-## Included inputs
+## Input fingerprints
+
+Use [manifest.json](manifest.json) for the four AC3 references and the
+later PS1 package. [supplementary-manifest.json](supplementary-manifest.json)
+also identifies the earlier PS1 package and all three PS2 volumes. The
+manifests record the original intake layout. The historical field
+`equivalent_archive_not_stored` describes the old branch layout. Both
+versions are preserved independently in the private collection.
 
 | Input | Archive | Compressed bytes |
 |---|---|---:|
@@ -15,11 +20,14 @@ discs outside Git.
 | Japanese Disc 1 | `japanese/Ace Combat 3 - Electrosphere (Japan) (Disc 1).7z` | 377,176,022 |
 | Japanese Disc 2 | `japanese/Ace Combat 3 - Electrosphere (Japan) (Disc 2).7z` | 380,185,348 |
 | Supplied ACECOMBAT image | `acecombat/game.tar.bz2` | 430,813,836 |
+| Earlier ACECOMBAT package | `supplementary/ps1/ps1 games.tar.bz2` | 429,739,506 |
+| Ace Combat Zero, three volumes together | `supplementary/ps2/Ace Combat Zero.7z.001` through `.003` | 3,093,884,579 |
 
-`manifest.json` records SHA256 for each complete archive and the sizes and
-hashes of its BIN/CUE members. Each archived BIN was streamed and checked
-against the corresponding existing `docs/reports/{jp1,jp2,en1,en2}.json`
-baseline before upload. The compressed originals are preserved byte for byte.
+The nine files total **5,622,428,389 bytes**. Verify each compressed file by
+size and SHA-256. The two PS1 packages have distinct archive hashes and
+byte-identical image and cue contents. Keep the three PS2 volumes together.
+See [supplementary disc checks](../docs/supplementary-discs.md).
+
 The v0.9b3 description remains a source label, not independently verified
 translation authorship or release identity.
 
@@ -34,64 +42,26 @@ refer to older BIN filenames; read the BIN directly for these tools.
 holds the original `game.BIN` and `game.CUE` bytes. The CUE `FILE` entry names
 `ACECOMBAT.BIN`, which is not the archived BIN filename. Read `game.BIN` directly.
 
-## Retrieve and inspect
+## Local analysis
 
-Install Git LFS, then run `git lfs pull` in a normal clone. Use `git lfs ls-files`
-to list the tracked archives and `git lfs fsck` to check the local LFS objects.
-The total compressed size of all five archives is 2,098,804,304 bytes.
-
-### Supplementary references added 2026-10-21
-
-The supplied PlayStation 2 Ace Combat Zero ISO is stored under
-`supplementary/ps2/`. The original PlayStation Ace Combat is the
-`acecombat/` archive above. Their archive/member
-hashes and numbered-volume sizes are in `supplementary-manifest.json`; the
-existing `manifest.json` describes the four AC3 references and the
-`acecombat/` archive.
-See [inspection results and restoration commands](../docs/supplementary-discs.md).
-
-The PS1 image was first supplied as `ps1 games.tar.bz2`. Its members are
-byte-identical to `acecombat/game.tar.bz2`, so only that archive is tracked;
-the supplementary manifest records both. The PS2 input was a
-raw ISO, so a new lossless, split 7z archive was created, with each volume
-at most 1 GiB. All numbered volumes are required for restoration. The restored
-ISO's complete MD5, SHA1, and SHA256 were checked against the supplied input.
-The Ace Combat Zero volumes add 3,093,884,579 bytes, so a full LFS checkout
-is 5,192,688,883 bytes.
-
-Extract each archive into a separate local directory, preferably on a drive
-with room for both full BINs. For example, on Windows with the built-in `tar`:
+Keep inputs, extracts and captures outside the source checkout. On the
+owner's Windows system, use separate folders under `G:\ProjectSwallow-data`.
+Start with an extracted BIN whose full hash matches the relevant manifest.
+For example, from the source checkout with the Japanese Disc 1 BIN in
+the local directory shown below, run the following commands.
 
 ```powershell
-New-Item -ItemType Directory -Force 'G:\ProjectSwallow-data\english-disc1'
-tar -xjf 'discs/english-v0.9b3/Ace Combat 3 Electrosphere (English v0.9b3)[Disc 1].tar.bz2' -C 'G:\ProjectSwallow-data\english-disc1'
 $env:PYTHONPATH = 'src'
-python -m swallow_tools 'G:\ProjectSwallow-data\english-disc1\Ace Combat 3 Electrosphere (English v0.9b3)[Disc 1].bin' --hash --file-hashes --json
+$image = 'G:\ProjectSwallow-data\japanese-disc1\Ace Combat 3 - Electrosphere (Japan) (Disc 1).bin'
+Get-FileHash -Algorithm SHA256 -LiteralPath $image
+python -m swallow_tools $image --hash --file-hashes --json
+python -m swallow_tools.bph $image --json
 ```
 
-Repeat for Disc 2 with its corresponding names. The toolkit reads BIN files,
-not compressed archives. Keep extraction outputs outside the tracked archive
-directory; changing or regenerating an original archive creates another LFS
-object.
-
-For the Japanese 7z archives, use 7-Zip and extract to separate directories
-on `G:`. The BPH command accepts each extracted BIN directly:
-
-```powershell
-python -m swallow_tools.bph 'G:\ProjectSwallow-data\japanese-disc1\Ace Combat 3 - Electrosphere (Japan) (Disc 1).bin' --json
-```
-
-For a tooling-only clone in PowerShell, skip automatic LFS downloads:
-
-```powershell
-$env:GIT_LFS_SKIP_SMUDGE = '1'
-git clone https://github.com/JasonBreen/project-swallow.git
-Remove-Item Env:GIT_LFS_SKIP_SMUDGE
-```
-
-CI explicitly uses `lfs: false` and synthetic fixtures so normal test runs do
-not download the discs. GitHub's source ZIP is not the verification path for
-these archives; use an authenticated clone with Git LFS.
+Before sharing changes, review the staged diff and run
+`python scripts/check_public_files.py`. This checks indexed paths and small
+blobs for private filenames and LFS pointers. Review the contents of any
+new reports separately for private data.
 
 ## License scope
 

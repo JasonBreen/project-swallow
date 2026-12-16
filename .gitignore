@@ -1,4 +1,4 @@
-# Raw extracts stay local; approved compressed reference discs use Git LFS below.
+# Keep local reference inputs outside this public repository.
 *.bin
 *.iso
 *.img
@@ -27,7 +27,10 @@ private/
 source-discs/
 asset-dumps/
 generated/
-recordings/raw/
+recordings/
+captures/
+memory-dumps/
+savestates/
 # Python
 __pycache__/
 *.py[cod]
@@ -69,8 +72,24 @@ local-reports/
 SLPS_*
 SYSTEM.CNF
 
-# Owner-approved full reference archives in this private repository.
-!/discs/english-v0.9b3/*.tar.bz2
-!/discs/japanese/*.7z
-!/discs/acecombat/*.tar.bz2
-/discs/supplementary/ps2/*.tmp
+# Private inputs, including split volumes. Only reviewed disc metadata belongs here.
+*.7z.*
+*.7Z.*
+*.zip.*
+*.rar.*
+*.bz2
+*.gz
+*.xz
+*.zst
+*.tgz
+*.mkv
+*.avi
+*.sav
+*.state
+*.mcd
+SLUS_*
+.lfsconfig
+/discs/*
+!/discs/README.md
+!/discs/manifest.json
+!/discs/supplementary-manifest.json
