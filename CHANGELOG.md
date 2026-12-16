@@ -14,6 +14,68 @@
 - Added `docs/reconstruction-plan.md`. It plans how the recovered code becomes the C engine: a static recompiler, a runtime that replaces the PsyQ library API, and readable C proven equal to the translated code. It lists decisions D1–D9, all still open for the owner, and milestones M1–M8. It records the owner's direction to reconstruct Ace Combat Zero, Ace Combat (1995), and Ace Combat 2 after AC3; Ace Combat 04 depends on Sal's work. Nothing in the plan is implemented.
 - Measured for the plan, on Japanese Disc 1: game code and BPB entries 1–4 call 159 distinct PsyQ functions and use 3,485 inline GTE instructions across 15 commands, with 26 indirect calls and 42 computed jumps. A survey of the stored Ace Combat (1995) image found no `SYSTEM.CNF`, a `PSX.EXE` that boots seven module executables loaded at `0x80023000`, no Ulz or BPB data, and 62 CD-DA tracks.
 
+## 0.14.0 — 2026-11-09
+
+- Added the GTE to the C runtime core: `runtime/ps1/gte/`, a line-for-line port of `swallow_tools.gte` with the same registers, read and write conversions, FLAG rules, and fifteen commands. It works in 64-bit integers and floors signed shifts as Python does, so no result depends on implementation-defined C. The CPU state carries the GTE, and `swallow_gte_get`, `swallow_gte_set`, and `swallow_gte_execute` expose it to ctypes. This is the C half of M3's GTE core.
+- The core gains `swallow_lwl`, `swallow_lwr`, `swallow_swl`, and `swallow_swr`, with the interpreter's byte rules.
+- `swallow-recompile` now translates every instruction in the game's code:
+  - the unaligned loads and stores;
+  - the COP2 moves, loads, and stores, and every modelled GTE command.
+  - A branch or `j` into another translated function's entry is a tail call.
+  - The core traps when more than 4,096 translated functions are active at once, so a tail-call cycle or runaway recursion stops instead of overflowing the host stack. A new self-test case runs such a cycle. Found by review on PR #14.
+  - A tail call traps when `$ra` no longer holds the caller's return address, and the load-delay and timing checks follow a tail call into the callee's first instructions. A new self-test case changes `$ra` before a tail call. Neither case occurs in game code. Found by review on PR #14.
+  - A computed `jr` resolves through any jump table whose words land in its function, so the compiler's rodata tables work as `ulz_version_table` does.
+  - A static check refuses the interpreter's timing cases on every path inside a function: HI/LO writes too soon after `mfhi`/`mflo`, GTE commands too soon after a GTE register write and the reverse, and COP2 instructions in delay slots.
+- `swallow-recompile --split-dir WORK_DIR` translates every game function of `ACE3.BIN` from a `swallow-split` work directory. Library code is left out by the PsyQ report's object ranges, and each function is analysed on its own, so a refused function is listed with its reason instead of stopping the run.
+- Measured on Japanese Disc 1:
+  - All 1,286 game functions translate, 121,172 instructions, with none refused and no instruction left as an "unsupported" trap. 727 `jal` sites call library code and trap until the runtime implements it.
+  - The 9.7 MB module compiles without warnings under `-Wall -Wextra` with GCC 13.3 and Clang 18.1. Its `ulz_decompress` matches the project decoder on all 2,256 Ulz blobs.
+  - The summary is `docs/reports/recompile-jp1.json`.
+- Added `swallow_tools.recompcheck` and the `swallow-recompcheck` CLI. It calls every translated function natively and in the interpreter from the same state, with shaped random arguments, a seeded heap, and a random GTE state, and compares registers, HI/LO, GTE registers, all writable memory, and write extents.
+  - On Japanese Disc 1, 32 trials per function (41,152 in all): 9,024 matching returns, 28,501 agreeing stops, 3,570 that reached library code, 57 that hit the interpreter's step limit, and no mismatch. 469 functions returned at least once. Recorded in `docs/reports/recompcheck-jp1.json`.
+  - A build with a broken arithmetic shift gave 66 mismatches in 4 trials per function.
+- The native self-test has two more programs (unaligned accesses at every misalignment, and every kind of COP2 access with a run of commands) and five more cases, 23 in all. Each case now also compares the GTE registers. It also compares the C GTE with the Python model on 200 command words over 200 random states, on 20,000 points of the perspective divider, and on which words each refuses. A wrong rounding constant in the divider passed the random states and failed the sweep.
+- `inventory.parse_text` records each alternate entry's address.
+- Added 13 synthetic Python tests (315 total).
+
+## 0.13.0 — 2026-11-06
+
+- Added `swallow_tools.recompile` and the `swallow-recompile` CLI, the recompiler prototype. It translates original MIPS functions to C that runs against a guest register file and guest memory. It writes the C, a CMake project, and a report without code to a new directory outside the repository, since the C is derived from the game. How it works:
+  - Code is found by following control flow from the entry points, so data inside the text, such as a jump table, is never translated.
+  - A delay slot runs after the branch condition is evaluated and before the transfer. A slot that is also a branch target is emitted a second time under its own label.
+  - A static check proves that no instruction uses a register in the delay slot of its load, on every path, before loads are allowed to take effect at once.
+  - Overflowing `add`/`addi`/`sub`, `break`, `syscall`, unknown jump targets, a spent branch budget, and instructions not yet translated all trap at run time.
+- Added the C runtime core in `runtime/`: CMake 3.21 or later, C11, built with warnings as errors on GCC, Clang, and MSVC.
+  - Guest memory has the interpreter's region contract.
+  - A trap returns to `swallow_call` with a message, and the CPU stays usable afterwards.
+  - Division helpers return the R3000's documented results where C's `/` is undefined.
+- Added `swallow_tools.native`, which drives a built module through ctypes with every argument and result type declared.
+- `swallow-ulzcheck --native LIBRARY` runs the translated routine on every blob, with the same regions and the same five checks. It refuses a library translated from a different executable. The report moves to schema 2 with an `oracle` field, and instruction counts are `null` in native mode.
+- Measured on all four references:
+  - `ulz_decompress` translates to 262 instructions, with nothing left untranslated.
+  - Built natively, it matches the project decoder on all 2,256 blobs on each Japanese disc.
+  - On English-labeled Discs 1 and 2 it reproduces the interpreter's 423 and 361 overruns. The counts are identical, and so are the listed sites.
+  - On Japanese Disc 1 the native check takes 24 seconds, against about 8.5 minutes in the interpreter.
+  - The generated C compiles without warnings under `-Wall -Wextra` with GCC 13.3 and Clang 18.1.
+  - The reports are `docs/reports/ulz-routine-native-*.json`. The interpreter reports were regenerated in schema 2.
+- Added `swallow_tools.selftest`: ten synthetic programs, 18 cases, translated at build time and compared with the interpreter. The CTest targets run them natively (`selftest`) and through ctypes (`native_selftest`), next to the core unit tests (`core`). A deliberately broken translation, with the slot run before the branch condition, failed two of the self-test's checks.
+- CI gains a `runtime` job that builds `runtime/` and runs CTest with GCC and Clang on Ubuntu and with MSVC on Windows.
+- `docs/reconstruction-plan.md` records the owner's decisions of 2026-11-04 on D1 (recompile, then rewrite), D5 (CMake and C11), and D6 (evaluate PCSX-Redux and DuckStation first). `docs/recompiler.md` documents the translation, the runtime, and the results.
+- `.gitignore` covers native build outputs.
+- Added 20 synthetic Python tests (302 total).
+
+## 0.12.0 — 2026-11-05
+
+- `swallow_tools.mips` now runs every instruction in the game's code except `break`. It adds `mult`, `multu`, `div`, `divu`, `mfhi`, `mflo`, `mthi`, `mtlo`, the unaligned `lwl`, `lwr`, `swl`, `swr`, and the coprocessor 2 moves and loads. An `lwr` right after an `lwl` into the same register from the same base merges into the in-flight value, as the hardware does. `call` takes and returns HI, LO, and GTE state; `RunResult` keeps its two-field construction.
+- `break`, `syscall`, and `add`/`addi`/`sub` overflow now raise `MipsTrap`, a subclass of `MipsError` that carries the address, mnemonic, reason, and code. A trap is a result of the original code, distinct from an interpreter limitation.
+- The interpreter refuses four timing cases instead of modelling them: HI/LO writes within two instructions of `mfhi`/`mflo`, a GTE command within two instructions of a GTE register write, a GTE write right after a command, and any COP2 instruction in a branch delay slot. Measured on Japanese Disc 1, game code contains none of them.
+- Added `swallow_tools.gte`, a model of the GTE registers and the 15 commands game code issues, with 44-bit MAC checks at every addition, FLAG and its bit-31 mask, the SXY, SZ, and RGB FIFOs, and the perspective division. The reciprocal table is generated from its published formula. Every rule is documentation-derived until a capture checks it; `docs/mips-interpreter.md` says where each comes from.
+- Added `swallow_tools.oracle`, the calling contract for compiled game code. It stages an executable by content hash (moved from `swallow-ulzcheck`), reads code ranges and `gp_value` from a splat config, finds crt0's `$gp`, and maps code, data, RAM, and scratchpad. On Japanese Disc 1, crt0's `$gp` equals the configs' value for both executables. `ACE3.BIN`'s `func_80036130`, run under the oracle for all 256 counter values, matched a direct Python calculation 256 times.
+- Moved the test assembler to `swallow_tools.mipsasm`, extended with the new instructions and GTE command words.
+- `swallow-inventory` report schema 2 adds the GTE commands by decoded fields, division guards, unguarded divisions, and refused timing cases. Re-measured on Japanese Disc 1: `break` is the only game-code instruction the interpreter does not run. All 470 game-code `break`s are GCC division guards, 236 zero-divisor and 234 overflow guards, which closes v0.11.0's hypothesis. Twelve hand-written divisions in `func_80099894` and `func_8009A944` have no guard, and their results are used. Game code uses 21 GTE command encodings.
+- `swallow-ulzcheck` still matches all 2,256 Ulz blobs on Japanese Disc 1.
+- Added 60 synthetic tests (282 total).
+
 ## 0.11.0 — 2026-11-03
 
 - Added `swallow_tools.inventory` and the `swallow-inventory` CLI. It reads a `swallow-split` work directory, never the disc, and reports per unit:

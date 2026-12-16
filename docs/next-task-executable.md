@@ -26,17 +26,16 @@ header evidence updated after the PS-X EXE reader. Read `AGENTS.md` first.
 3. **PsyQ library identification — implemented.** `swallow_tools.psyq` places 88 library objects in the boot executable and 118 in `ACE3.BIN` by signature, and names their functions in the splat symbol files. `ACE3.BIN`'s game code is `0x800257e8–0x8009b910`, plus the Ulz routine at `0x800afd08–0x800b0130` after the libraries, which step 4 found. See [library identification](psyq-libraries.md).
 4. **First game routine: the Ulz decompressor — implemented.** `ulz_decompress` is at `0x800AFD08`, hand-written assembly after the libraries, not in the range above. It never compares the magic, so it was found by its decoder shape. Its version paths are documented and named in the symbol file. `swallow_tools.ulzcheck` runs it, unmodified, in a strict MIPS interpreter on every Ulz blob, and it matches [`ulz.py`](../src/swallow_tools/ulz.py) byte for byte and in stream consumption on all 2,256 blobs on Japanese Disc 1. No emulator RAM capture has been compared yet. See [the Ulz routine](ulz-routine.md).
 5. **BPB loading path.** Trace how the code indexes BPH, reads BPB entries, and walks DOT1 slots. Confirm or refute the DOT1 and overlay hypotheses from the code. **The overlay part is implemented:** the archive open, index, and read functions and the module loader are traced and named, BPH entries 1–4 load at `0x800CBFE8`, and `swallow-split` disassembles them by content hash: 271, 645, 20, and 20 functions. See [overlays](overlays.md). Still to do: what the module handlers load from the other entries, how DOT1 slots are walked, and `func_800273FC`.
+6. **Oracle interpreter — implemented.** `swallow_tools.mips` runs every instruction in the game's code except the compiler's division traps, which raise `MipsTrap`. `swallow_tools.gte` models the 15 GTE commands game code issues, and `swallow_tools.oracle` gives compiled functions their `$gp`, stack, and memory. All 470 game-code `break`s are division guards, and twelve hand-written divisions have none. The GTE and division rules are documentation-derived until a capture checks them. See [the interpreter](mips-interpreter.md).
+7. **Recompiler prototype — implemented.** `swallow-recompile` translates `ulz_decompress` to C, and the C runtime core in `runtime/` runs it as a shared library. `swallow-ulzcheck --native` matches all 2,256 Ulz blobs on each Japanese disc, and reproduces the interpreter's overruns on the English-labeled discs. Tooling v0.14.0 translates every game function in `ACE3.BIN`, all 1,286, and checks them against the interpreter; see [the recompiler](recompiler.md#every-game-function).
 
-## Decision still needed: the form of recovered code
+## Decided: the form of recovered code
 
-C is now permitted, so the recovered-code form needs an owner choice. The
-options, with a recommendation (static recompilation first, then readable C
-proven equal to it), are decision D1 in the
-[reconstruction plan](reconstruction-plan.md#decisions-needed):
-
-- **Annotated assembly as the reference**, with engine C written to match measured behavior.
-- **Matching decompilation**: C that recompiles to byte-identical instructions. This needs a period-appropriate compiler setup. Its licensing and provenance need review before any adoption.
-- **Static recompilation**: every function translated mechanically to C that runs against guest RAM, then replaced by readable C one function at a time.
+The owner chose static recompilation first, then readable C proven equal to
+it, one function at a time (decision D1 in the
+[reconstruction plan](reconstruction-plan.md#decisions)). Matching
+decompilation stays optional and needs a reviewed compiler setup before any
+adoption.
 
 Either way, the engine's behavior is judged against the original code and
 reference captures, not against intuition.
