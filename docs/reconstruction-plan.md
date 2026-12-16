@@ -163,11 +163,11 @@ Measured facts are marked; everything else is expectation.
 
 | Title | Platform | Reference | What is known | Main new work |
 |---|---|---|---|---|
-| Ace Combat (1995), SLPS-00061 | PS1 | On `main` (`discs/acecombat`) | **Measured 2026-11-01:** no `SYSTEM.CNF`, so the BIOS boots `PSX.EXE` (38,912 bytes, text `0x80012000`). Seven module executables in `X/` all load at `0x80023000`: GAME, GAMEVS, LOADER, MISSEL, MOVIE, STOP, TITTLE. All carry the PsyQ `$Id: sys.c` string. There is no Ulz or BPB: missions are plain files (`M00`–`M21`, `.TD` and `.MD`), with VAB banks, STR movies, and 62 CD-DA tracks. | Booting without `SYSTEM.CNF` in the tools; switching between whole executables at runtime; CD-DA music; its own formats |
+| Ace Combat (1995), SLPS-00061 | PS1 | Private reference collection (PS1) | **Measured 2026-11-01:** no `SYSTEM.CNF`, so the BIOS boots `PSX.EXE` (38,912 bytes, text `0x80012000`). Seven module executables in `X/` all load at `0x80023000`: GAME, GAMEVS, LOADER, MISSEL, MOVIE, STOP, TITTLE. All carry the PsyQ `$Id: sys.c` string. There is no Ulz or BPB: missions are plain files (`M00`–`M21`, `.TD` and `.MD`), with VAB banks, STR movies, and 62 CD-DA tracks. | Booting without `SYSTEM.CNF` in the tools; switching between whole executables at runtime; CD-DA music; its own formats |
 | Ace Combat 2 | PS1 | Not supplied | | Expected to reuse the PS1 runtime |
 | Ace Combat 3 | PS1 | Four references | This project | |
 | Ace Combat 04 | PS2 | Not supplied | Open pending Sal's work; need its status, scope, and license | Shares the PS2 runtime with Zero |
-| Ace Combat Zero, SLUS_213.46 (NTSC-U) | PS2 | `discs/supplementary/ps2`, three 7z volumes of one ISO | From its [inventory](supplementary-discs.md): `BIN/DATA.PAC` with `DATA.TBL`, IRX modules (LIBSD, MCMAN, SIO2MAN, NUSOUND, NUSNDSTR), `SMV` movies, and `STREAM` BGM and radio archives | A separate PS2 runtime: the R5900 CPU, VU0 and VU1 microcode, the GS, and the IOP; far larger code |
+| Ace Combat Zero, SLUS_213.46 (NTSC-U) | PS2 | Private reference collection, three 7z volumes of one ISO | From its [inventory](supplementary-discs.md): `BIN/DATA.PAC` with `DATA.TBL`, IRX modules (LIBSD, MCMAN, SIO2MAN, NUSOUND, NUSNDSTR), `SMV` movies, and `STREAM` BGM and radio archives | A separate PS2 runtime: the R5900 CPU, VU0 and VU1 microcode, the GS, and the IOP; far larger code |
 
 What carries across titles:
 

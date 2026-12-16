@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Separated the private archive collection from this public repository. Both PS1 packages are preserved alongside four AC3 inputs and three PS2 volumes. The [reference inventory](discs/README.md) supersedes all earlier archive and LFS instructions below.
+- Added an index check for private paths and Git LFS pointers to the synthetic test workflow.
+
+### Earlier work before archive separation
+
 - Added the Ace Combat Zero (SLUS_213.46, PS2) reference from PR #8: three Git LFS 7z volumes of one 4,240,605,184-byte ISO, with its supplementary manifest, inventory report, and `docs/supplementary-discs.md`. The volumes were fetched again and match their LFS OIDs. The restored ISO matches the recorded size, MD5, SHA1, and SHA256. A full LFS checkout is now 5,192,688,883 bytes.
 - Brought in PR #8's Ace Combat (1995) evidence: the inventory and 63-track validation reports, and `scripts/prepare_acecombat_reference.py`. PR #8's `ps1 games.tar.bz2` is not tracked: its members are byte-identical to `game.BIN` and `game.CUE` in the stored `discs/acecombat/game.tar.bz2`. The supplementary manifest now points at that archive and records the other one's hash.
 - The correction script now builds its output in a hidden staging directory and renames it into place only when every file is written and verified. A failed run leaves nothing behind, so it no longer blocks a retry; this fixes the open review finding on PR #8. Added 3 synthetic tests; the cleanup test fails against the previous script.
