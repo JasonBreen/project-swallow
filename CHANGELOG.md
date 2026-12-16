@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Separated the private archive collection from this public repository. Both PS1 packages are preserved alongside four AC3 inputs and three PS2 volumes. The [reference inventory](discs/README.md) supersedes all earlier archive and LFS instructions below.
+- Added an index check for private paths and Git LFS pointers to the synthetic test workflow.
+
+### Earlier work before archive separation
+
 - Stored the supplied ACECOMBAT image (`game.BIN` and `game.CUE`) through Git LFS. It is not one of the four Electrosphere baselines. The CUE names `ACECOMBAT.BIN`; the archived member is `game.BIN`.
 
 ## 0.8.0 — 2026-10-27

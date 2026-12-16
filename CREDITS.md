@@ -36,7 +36,7 @@ bytes. No Team NEMO code, tools, or translated text have been incorporated. Any
 future use of their translation or tooling will be discussed with the team
 first.
 
-The English-labeled reference discs in this repository carry a "v0.9b3"
+The privately held English-labeled reference discs carry a "v0.9b3"
 upload label. According to Romhacking.net search listings, Team NEMO's current
 translation release is version 0.9b3 ("Warchild"), distributed as xdelta
 patches for the original SKU. The direct Romhacking.net page was behind a bot

@@ -14,7 +14,8 @@ Build a complete, playable, open-source reconstruction of Ace Combat 3: Electros
 - Do not silently read MODE2 Form 2 media as 2048-byte Form 1 data. The current file-hashing API explicitly skips it; XA support is a separate task.
 - Preserve original flight behavior as the reference. Do not replace it with generic flight-simulator physics or select an entire engine stack without measured evidence and project approval.
 - Never mark an unknown format field as decoded without validation. Record hypotheses and counterexamples.
-- The owner explicitly requested full supplied disc archives in this private repository using Git LFS. Track approved archives under `discs/` through LFS, record their hashes, and read source images without modifying them. Keep raw extracts, credentials, and unfinished recordings outside commits. See `discs/README.md` for the current inputs and storage workflow.
+- This source repository is public. Keep archives, LFS pointers, images, extracts, game-derived code, raw captures, saves and recordings outside this checkout. Use the separate private collection for verified archives. Read inputs without modifying them. Only reviewed metadata belongs under `discs/`. See `discs/README.md`.
+- Run `python scripts/check_public_files.py` against the staged files before sharing changes. Inspect the diff for private data, credentials and generated code.
 - Voices are performed by the project team; voice cloning is not part of the current scope.
 
 ## Check before finishing

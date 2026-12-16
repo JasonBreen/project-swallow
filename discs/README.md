@@ -1,12 +1,14 @@
 # Reference discs
 
-The owner requested that the full supplied disc archives be included in this
-private GitHub repository using suitable large-file storage on 2026-10-12.
-Git LFS stores the complete archives; Git commits contain their small pointer
-files. This supersedes the earlier starter's recommendation to keep all source
-discs outside Git.
+The public source tree contains this guide and one manifest. All archive
+paths in the manifest identify inputs in a separate private collection.
+Cloning the source or running its tests requires no archive access.
 
-## Included inputs
+## Input fingerprints
+
+Use [manifest.json](manifest.json) for the four AC3 references and
+the supplied ACECOMBAT package. Check the complete size and SHA-256 of
+each input before use.
 
 | Input | Archive | Compressed bytes |
 |---|---|---:|
@@ -16,10 +18,6 @@ discs outside Git.
 | Japanese Disc 2 | `japanese/Ace Combat 3 - Electrosphere (Japan) (Disc 2).7z` | 380,185,348 |
 | Supplied ACECOMBAT image | `acecombat/game.tar.bz2` | 430,813,836 |
 
-`manifest.json` records SHA256 for each complete archive and the sizes and
-hashes of its BIN/CUE members. Each archived BIN was streamed and checked
-against the corresponding existing `docs/reports/{jp1,jp2,en1,en2}.json`
-baseline before upload. The compressed originals are preserved byte for byte.
 The v0.9b3 description remains a source label, not independently verified
 translation authorship or release identity.
 
@@ -34,45 +32,26 @@ refer to older BIN filenames; read the BIN directly for these tools.
 holds the original `game.BIN` and `game.CUE` bytes. The CUE `FILE` entry names
 `ACECOMBAT.BIN`, which is not the archived BIN filename. Read `game.BIN` directly.
 
-## Retrieve and inspect
+## Local analysis
 
-Install Git LFS, then run `git lfs pull` in a normal clone. Use `git lfs ls-files`
-to list the tracked archives and `git lfs fsck` to check the local LFS objects.
-The total compressed size of all five archives is 2,098,804,304 bytes.
-
-Extract each archive into a separate local directory, preferably on a drive
-with room for both full BINs. For example, on Windows with the built-in `tar`:
+Keep inputs, extracts and captures outside the source checkout. On the
+owner's Windows system, use separate folders under `G:\ProjectSwallow-data`.
+Start with an extracted BIN whose full hash matches the relevant manifest.
+For example, from the source checkout with the Japanese Disc 1 BIN in
+the local directory shown below, run the following commands.
 
 ```powershell
-New-Item -ItemType Directory -Force 'G:\ProjectSwallow-data\english-disc1'
-tar -xjf 'discs/english-v0.9b3/Ace Combat 3 Electrosphere (English v0.9b3)[Disc 1].tar.bz2' -C 'G:\ProjectSwallow-data\english-disc1'
 $env:PYTHONPATH = 'src'
-python -m swallow_tools 'G:\ProjectSwallow-data\english-disc1\Ace Combat 3 Electrosphere (English v0.9b3)[Disc 1].bin' --hash --file-hashes --json
+$image = 'G:\ProjectSwallow-data\japanese-disc1\Ace Combat 3 - Electrosphere (Japan) (Disc 1).bin'
+Get-FileHash -Algorithm SHA256 -LiteralPath $image
+python -m swallow_tools $image --hash --file-hashes --json
+python -m swallow_tools.bph $image --json
 ```
 
-Repeat for Disc 2 with its corresponding names. The toolkit reads BIN files,
-not compressed archives. Keep extraction outputs outside the tracked archive
-directory; changing or regenerating an original archive creates another LFS
-object.
-
-For the Japanese 7z archives, use 7-Zip and extract to separate directories
-on `G:`. The BPH command accepts each extracted BIN directly:
-
-```powershell
-python -m swallow_tools.bph 'G:\ProjectSwallow-data\japanese-disc1\Ace Combat 3 - Electrosphere (Japan) (Disc 1).bin' --json
-```
-
-For a tooling-only clone in PowerShell, skip automatic LFS downloads:
-
-```powershell
-$env:GIT_LFS_SKIP_SMUDGE = '1'
-git clone https://github.com/JasonBreen/project-swallow.git
-Remove-Item Env:GIT_LFS_SKIP_SMUDGE
-```
-
-CI explicitly uses `lfs: false` and synthetic fixtures so normal test runs do
-not download the discs. GitHub's source ZIP is not the verification path for
-these archives; use an authenticated clone with Git LFS.
+Before sharing changes, review the staged diff and run
+`python scripts/check_public_files.py`. This checks indexed paths and small
+blobs for private filenames and LFS pointers. Review the contents of any
+new reports separately for private data.
 
 ## License scope
 
